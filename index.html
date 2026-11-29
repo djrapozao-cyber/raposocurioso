@@ -765,7 +765,7 @@
 <section id="hero">
   <div class="hero__video-wrap">
     <video autoplay muted loop playsinline preload="auto"
-      src="./VIDEOS RAPOSO/raposo_como_funciona_f1.mp4"></video>
+      src="./VIDEOS RAPOSO 2/raposo_como_funciona_f1 (1).mp4"></video>
   </div>
   <div class="hero__overlay"></div>
   <div class="hero__content">
@@ -835,7 +835,7 @@
     </div>
     <div class="about__visual reveal-right">
       <video autoplay muted loop playsinline preload="auto"
-        src="./VIDEOS RAPOSO/raposo_motor_de_moto.mp4"></video>
+        src="./VIDEOS RAPOSO 2/raposo_motor_de_moto (1).mp4"></video>
       <div class="about__visual-glow"></div>
       <div class="about__visual-badge">
         <strong>24+</strong>
@@ -962,22 +962,22 @@
     </div>
     <div class="proof__grid">
       <div class="proof__img-wrap reveal">
-        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.41.43.jpeg"
+        <img src="./PRINTS E INSITES/WhatsApp Image 2026-11-29 at 11.41.43.jpeg"
           alt="Resultado do canal" loading="lazy">
         <div class="proof__overlay"></div>
       </div>
       <div class="proof__img-wrap reveal" style="transition-delay:.15s">
-        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.41.47.jpeg"
+        <img src="./PRINTS E INSITES/WhatsApp Image 2026-11-29 at 11.41.47.jpeg"
           alt="Resultado do canal" loading="lazy">
         <div class="proof__overlay"></div>
       </div>
       <div class="proof__img-wrap reveal" style="transition-delay:.25s">
-        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.42.36.jpeg"
+        <img src="./PRINTS E INSITES/WhatsApp Image 2026-11-29 at 11.42.36.jpeg"
           alt="Resultado do canal" loading="lazy">
         <div class="proof__overlay"></div>
       </div>
       <div class="proof__img-wrap reveal" style="transition-delay:.35s">
-        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.44.30.jpeg"
+        <img src="./PRINTS E INSITES/WhatsApp Image 2026-11-29 at 11.44.30.jpeg"
           alt="Resultado do canal" loading="lazy">
         <div class="proof__overlay"></div>
       </div>
@@ -1381,7 +1381,26 @@ window.addEventListener('scroll', () => {
   const dot = document.getElementById('cursorDot');
   const ring = document.getElementById('cursorRing');
   let mx = 0, my = 0, rx = 0, ry = 0;
+
+  // Mouse movement
   window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+
+  // Touch movement (mobile/tablet)
+  window.addEventListener('touchmove', e => {
+    if (e.touches.length > 0) {
+      mx = e.touches[0].clientX;
+      my = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  // Touch start (mobile/tablet)
+  window.addEventListener('touchstart', e => {
+    if (e.touches.length > 0) {
+      mx = e.touches[0].clientX;
+      my = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
   (function loop(){
     rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
     dot.style.left = mx + 'px'; dot.style.top = my + 'px';
