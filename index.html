@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raposo Curioso Viral — Crie Conteúdo que Para o Feed</title>
+  <meta name="description" content="Skill personalizada, modelos 3D gratuitos e o sistema completo para criar vídeos virais como o Raposo Curioso.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/SplitText.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <style>
+    :root {
+      --bg: #080808;
+      --bg2: #0f0f0f;
+      --bg3: #141414;
+      --orange: #FF5722;
+      --orange-light: #FF7043;
+      --amber: #FFC107;
+      --red: #E53935;
+      --white: #FAFAFA;
+      --gray: #888;
+      --gray-light: #aaa;
+      --border: rgba(255,87,34,0.15);
+      --glow: 0 0 40px rgba(255,87,34,0.3);
+      --font-head: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; scroll-behavior: auto; }
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      cursor: none;
+    }
+    ::selection { background: var(--orange); color: #000; }
+    img, video { max-width: 100%; display: block; }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: none; border: none; outline: none; background: none; font-family: inherit; }
+
+    /* ── CUSTOM CURSOR ── */
+    .cursor {
+      position: fixed; top: 0; left: 0; z-index: 9999;
+      pointer-events: none; mix-blend-mode: difference;
+    }
+    .cursor__dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--white);
+      position: absolute; transform: translate(-50%,-50%);
+      transition: width .2s, height .2s, background .2s;
+    }
+    .cursor__ring {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1.5px solid var(--orange);
+      position: absolute; transform: translate(-50%,-50%);
+      transition: width .35s cubic-bezier(.16,1,.3,1), height .35s cubic-bezier(.16,1,.3,1);
+    }
+    body:hover .cursor__ring { width: 36px; height: 36px; }
+    a:hover ~ .cursor .cursor__ring, button:hover ~ .cursor .cursor__ring { width: 60px; height: 60px; }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed; inset: 0; z-index: 9000;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+    .loader__fox {
+      font-size: 5rem; line-height: 1;
+      animation: foxPulse 1s ease-in-out infinite alternate;
+    }
+    @keyframes foxPulse { from { transform: scale(1); filter: drop-shadow(0 0 10px var(--orange)); }
+      to { transform: scale(1.1); filter: drop-shadow(0 0 30px var(--orange)); } }
+    .loader__bar {
+      width: 180px; height: 2px; background: #1a1a1a; border-radius: 2px;
+      margin-top: 24px; overflow: hidden;
+    }
+    .loader__bar-inner {
+      height: 100%; width: 0%; background: var(--orange);
+      border-radius: 2px; transition: width .05s linear;
+    }
+    .loader__text {
+      font-family: var(--font-head); font-size: .75rem; letter-spacing: .2em;
+      color: var(--gray); text-transform: uppercase; margin-top: 12px;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 20px 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background .4s ease, padding .4s ease, backdrop-filter .4s ease;
+    }
+    nav.scrolled {
+      background: rgba(8,8,8,.85); backdrop-filter: blur(16px);
+      padding: 14px 48px; border-bottom: 1px solid var(--border);
+    }
+    .nav__logo {
+      font-family: var(--font-head); font-weight: 700; font-size: 1.1rem;
+      letter-spacing: .05em; display: flex; align-items: center; gap: 8px;
+    }
+    .nav__logo span { color: var(--orange); }
+    .nav__links { display: flex; gap: 32px; }
+    .nav__links a {
+      font-size: .85rem; letter-spacing: .08em; color: var(--gray-light);
+      text-transform: uppercase; transition: color .2s;
+      position: relative;
+    }
+    .nav__links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0;
+      width: 0%; height: 1px; background: var(--orange); transition: width .3s ease;
+    }
+    .nav__links a:hover { color: var(--white); }
+    .nav__links a:hover::after { width: 100%; }
+    .nav__cta {
+      background: var(--orange); color: #000; font-family: var(--font-head);
+      font-weight: 700; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase;
+      padding: 10px 22px; border-radius: 2px;
+      transition: background .2s, transform .2s, box-shadow .2s;
+    }
+    .nav__cta:hover { background: var(--orange-light); transform: translateY(-1px); box-shadow: var(--glow); }
+    .nav__hamburger { display: none; flex-direction: column; gap: 5px; padding: 4px; }
+    .nav__hamburger span { width: 24px; height: 1.5px; background: var(--white); transition: .3s; display: block; }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative; height: 100vh; min-height: 600px;
+      display: flex; align-items: flex-end; justify-content: flex-start;
+      overflow: hidden;
+    }
+    .hero__video-wrap {
+      position: absolute; inset: 0; z-index: 0;
+    }
+    .hero__video-wrap video {
+      width: 100%; height: 100%; object-fit: cover; object-position: center;
+      filter: brightness(.45) saturate(1.2);
+    }
+    .hero__overlay {
+      position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(to top, rgba(8,8,8,1) 0%, rgba(8,8,8,.5) 40%, transparent 70%),
+                  linear-gradient(to right, rgba(8,8,8,.7) 0%, transparent 60%);
+    }
+    .hero__content {
+      position: relative; z-index: 2;
+      padding: 0 48px 80px;
+      max-width: 900px;
+    }
+    .hero__tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,87,34,.12); border: 1px solid rgba(255,87,34,.3);
+      border-radius: 100px; padding: 6px 14px;
+      font-size: .75rem; letter-spacing: .15em; text-transform: uppercase;
+      color: var(--orange); margin-bottom: 24px;
+      font-family: var(--font-head); font-weight: 500;
+    }
+    .hero__tag::before { content: '🦊'; font-size: .9rem; }
+    .hero__title {
+      font-family: var(--font-head); font-weight: 700;
+      font-size: clamp(2.8rem, 7vw, 6rem);
+      line-height: 1.0; letter-spacing: -.03em;
+      overflow: hidden;
+    }
+    .hero__title em {
+      font-style: normal; color: var(--orange);
+      display: inline-block; position: relative;
+    }
+    .hero__title em::after {
+      content: ''; position: absolute; bottom: 2px; left: 0; right: 0;
+      height: 3px; background: var(--orange); transform: scaleX(0); transform-origin: left;
+      transition: transform .6s ease 1.2s;
+    }
+    .hero__title em.active::after { transform: scaleX(1); }
+    .hero__sub {
+      font-size: clamp(1rem, 1.8vw, 1.2rem); color: var(--gray-light);
+      margin-top: 20px; max-width: 540px; line-height: 1.6; font-weight: 300;
+    }
+    .hero__actions { display: flex; gap: 16px; margin-top: 36px; flex-wrap: wrap; align-items: center; }
+    .btn-primary {
+      background: var(--orange); color: #000;
+      font-family: var(--font-head); font-weight: 700;
+      font-size: .9rem; letter-spacing: .08em; text-transform: uppercase;
+      padding: 16px 36px; border-radius: 2px;
+      transition: background .2s, transform .2s, box-shadow .3s;
+      position: relative; overflow: hidden;
+    }
+    .btn-primary::after {
+      content: ''; position: absolute; inset: 0;
+      background: rgba(255,255,255,0.15);
+      transform: translateX(-100%) skewX(-15deg);
+      transition: transform .4s ease;
+    }
+    .btn-primary:hover::after { transform: translateX(110%) skewX(-15deg); }
+    .btn-primary:hover { background: var(--orange-light); box-shadow: 0 8px 40px rgba(255,87,34,.5); transform: translateY(-2px); }
+    .btn-ghost {
+      border: 1px solid rgba(255,255,255,.2); color: var(--white);
+      font-family: var(--font-head); font-weight: 500;
+      font-size: .9rem; letter-spacing: .05em;
+      padding: 15px 32px; border-radius: 2px;
+      transition: border-color .2s, background .2s, transform .2s;
+    }
+    .btn-ghost:hover { border-color: var(--orange); background: rgba(255,87,34,.08); transform: translateY(-2px); }
+    .hero__scroll {
+      position: absolute; bottom: 32px; right: 48px; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gray);
+      font-family: var(--font-head);
+    }
+    .hero__scroll-line {
+      width: 1px; height: 48px; background: linear-gradient(to bottom, var(--orange), transparent);
+      animation: scrollLine 1.5s ease-in-out infinite;
+    }
+    @keyframes scrollLine { 0%,100% { opacity:.3; transform: scaleY(1); }
+      50% { opacity:1; transform: scaleY(1.3); } }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      background: var(--bg2); padding: 14px 0;
+    }
+    .marquee-track {
+      display: flex; gap: 48px; white-space: nowrap;
+      animation: marquee 20s linear infinite;
+    }
+    .marquee-item {
+      font-family: var(--font-head); font-weight: 700; font-size: 1rem;
+      letter-spacing: .15em; text-transform: uppercase;
+      color: var(--gray); display: flex; align-items: center; gap: 20px;
+    }
+    .marquee-item span { color: var(--orange); font-size: 1.2rem; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ── SECTION BASE ── */
+    section { position: relative; }
+    .section-label {
+      font-family: var(--font-head); font-size: .7rem;
+      letter-spacing: .3em; text-transform: uppercase; color: var(--orange);
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .section-label::before { content: ''; width: 32px; height: 1px; background: var(--orange); }
+    .section-title {
+      font-family: var(--font-head); font-weight: 700;
+      font-size: clamp(2rem, 5vw, 4rem); line-height: 1.05; letter-spacing: -.02em;
+    }
+    .section-title em { font-style: normal; color: var(--orange); }
+    .section-sub {
+      font-size: 1.05rem; color: var(--gray-light); line-height: 1.7;
+      max-width: 560px; font-weight: 300;
+    }
+
+    /* ── ABOUT / PARALLAX LAYERS ── */
+    #about {
+      min-height: 100vh; padding: 120px 0;
+      display: flex; align-items: center; overflow: hidden;
+    }
+    .about__inner {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 80px; align-items: center; max-width: 1200px;
+      margin: 0 auto; padding: 0 48px;
+    }
+    .about__visual {
+      position: relative; height: 560px; border-radius: 4px; overflow: hidden;
+    }
+    .about__visual video {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(.7) saturate(1.3);
+    }
+    .about__visual-badge {
+      position: absolute; bottom: 24px; left: 24px;
+      background: rgba(8,8,8,.9); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); padding: 16px 20px; border-radius: 4px;
+    }
+    .about__visual-badge strong {
+      display: block; font-family: var(--font-head); font-size: 1.8rem; font-weight: 700;
+      color: var(--orange);
+    }
+    .about__visual-badge span { font-size: .75rem; color: var(--gray); letter-spacing: .08em; }
+    .about__visual-glow {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 100%, rgba(255,87,34,.15), transparent 70%);
+    }
+    .about__text { display: flex; flex-direction: column; justify-content: center; }
+    .about__stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px;
+    }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 4px;
+      padding: 20px; transition: border-color .3s, transform .3s;
+    }
+    .stat-card:hover { border-color: var(--orange); transform: translateY(-3px); }
+    .stat-card__num {
+      font-family: var(--font-head); font-weight: 700; font-size: 2rem;
+      color: var(--orange);
+    }
+    .stat-card__label { font-size: .8rem; color: var(--gray); margin-top: 4px; letter-spacing: .05em; }
+
+    /* ── O QUE VOCÊ RECEBE ── */
+    #offer {
+      padding: 140px 48px;
+      background: linear-gradient(to bottom, var(--bg), var(--bg2), var(--bg));
+    }
+    .offer__header { text-align: center; max-width: 700px; margin: 0 auto 80px; }
+    .offer__header .section-label { justify-content: center; }
+    .offer__header .section-label::before { display: none; }
+    .offer__cards {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px; max-width: 1200px; margin: 0 auto;
+    }
+    .offer__card {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+      padding: 40px 32px; position: relative; overflow: hidden;
+      transition: border-color .4s, transform .4s, box-shadow .4s;
+      display: flex; flex-direction: column;
+    }
+    .offer__card::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(255,87,34,.08), transparent 60%);
+      opacity: 0; transition: opacity .4s;
+    }
+    .offer__card:hover { border-color: var(--orange); transform: translateY(-6px); box-shadow: 0 20px 60px rgba(255,87,34,.12); }
+    .offer__card:hover::before { opacity: 1; }
+    .offer__card--featured {
+      border-color: var(--orange); background: rgba(255,87,34,.04);
+      grid-row: span 1;
+    }
+    .offer__card--featured::after {
+      content: 'MAIS POPULAR'; position: absolute; top: 20px; right: -30px;
+      background: var(--orange); color: #000; font-family: var(--font-head);
+      font-size: .65rem; font-weight: 700; letter-spacing: .15em; padding: 5px 40px;
+      transform: rotate(35deg); transform-origin: center;
+    }
+    .offer__icon { font-size: 2.5rem; margin-bottom: 24px; display: block; }
+    .offer__card-title {
+      font-family: var(--font-head); font-weight: 700; font-size: 1.4rem;
+      letter-spacing: -.02em; margin-bottom: 12px;
+    }
+    .offer__card-desc { font-size: .95rem; color: var(--gray-light); line-height: 1.65; flex: 1; }
+    .offer__card-list { list-style: none; margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+    .offer__card-list li {
+      font-size: .88rem; color: var(--gray-light);
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .offer__card-list li::before { content: '→'; color: var(--orange); font-weight: 700; flex-shrink: 0; }
+    .offer__price-wrap { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .offer__price-old { font-size: .85rem; color: var(--gray); text-decoration: line-through; }
+    .offer__price { font-family: var(--font-head); font-weight: 700; font-size: 2rem; color: var(--white); }
+    .offer__price em { font-style: normal; font-size: 1rem; color: var(--gray); }
+    .offer__btn {
+      display: block; text-align: center; margin-top: 20px;
+      background: var(--orange); color: #000;
+      font-family: var(--font-head); font-weight: 700; font-size: .85rem;
+      letter-spacing: .1em; text-transform: uppercase;
+      padding: 14px 24px; border-radius: 2px;
+      transition: background .2s, transform .2s, box-shadow .2s; position: relative; overflow: hidden;
+    }
+    .offer__btn::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.12);
+      transform: translateX(-100%) skewX(-15deg); transition: transform .4s; }
+    .offer__btn:hover::after { transform: translateX(110%) skewX(-15deg); }
+    .offer__btn:hover { background: var(--orange-light); box-shadow: 0 8px 30px rgba(255,87,34,.4); transform: translateY(-2px); }
+    .offer__btn--ghost {
+      background: transparent; color: var(--white); border: 1px solid var(--border);
+    }
+    .offer__btn--ghost:hover { background: rgba(255,87,34,.08); border-color: var(--orange); box-shadow: none; }
+
+    /* ── VIDEO GALLERY — marquee de 2 linhas ── */
+    #gallery {
+      padding: 120px 0; overflow: hidden; background: var(--bg);
+    }
+    .gallery__header { padding: 0 48px; margin-bottom: 60px; }
+    /* video marquee wrap */
+    .vmarquee-wrap {
+      display: flex; flex-direction: column; gap: 16px;
+      overflow: hidden; position: relative;
+    }
+    .vmarquee-wrap::before, .vmarquee-wrap::after {
+      content: ''; position: absolute; top: 0; bottom: 0; width: 100px; z-index: 2; pointer-events: none;
+    }
+    .vmarquee-wrap::before { left: 0; background: linear-gradient(to right, var(--bg), transparent); }
+    .vmarquee-wrap::after  { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
+    .vmarquee-row {
+      display: flex; gap: 16px; width: max-content;
+    }
+    .vmarquee-row--fwd { animation: vmarq-fwd 40s linear infinite; }
+    .vmarquee-row--rev { animation: vmarq-rev 40s linear infinite; }
+    .vmarquee-row:hover { animation-play-state: paused; }
+    @keyframes vmarq-fwd { from { transform: translateX(0); }   to { transform: translateX(-50%); } }
+    @keyframes vmarq-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+    .vmarquee-item {
+      flex: 0 0 300px; height: 200px;
+      border-radius: 8px; overflow: hidden;
+      position: relative; cursor: none;
+      border: 1px solid var(--border);
+      transition: border-color .3s, transform .3s;
+    }
+    @media (min-width: 768px) { .vmarquee-item { flex: 0 0 380px; height: 240px; } }
+    .vmarquee-item:hover { border-color: var(--orange); transform: scale(1.03); }
+    .vmarquee-item video {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(.65) saturate(1.2);
+      transition: filter .4s;
+      display: block;
+      background: #111;
+    }
+    .vmarquee-item:hover video { filter: brightness(.9) saturate(1.4); }
+    .vmarquee-item__label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 10px 14px; font-family: var(--font-head); font-weight: 600; font-size: .75rem;
+      letter-spacing: .06em; text-transform: uppercase; color: var(--white);
+      background: linear-gradient(to top, rgba(8,8,8,.92), transparent);
+      opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s;
+    }
+    .vmarquee-item:hover .vmarquee-item__label { opacity: 1; transform: translateY(0); }
+    .vmarquee-item__glow {
+      position: absolute; inset: 0; border: 2px solid transparent;
+      border-radius: 8px; transition: border-color .3s; pointer-events: none;
+    }
+    .vmarquee-item:hover .vmarquee-item__glow { border-color: rgba(255,87,34,.6); }
+
+    /* ── SOCIAL PROOF / PRINTS ── */
+    #proof {
+      padding: 120px 48px;
+      background: linear-gradient(to bottom, var(--bg), var(--bg2));
+    }
+    .proof__inner { max-width: 1200px; margin: 0 auto; }
+    .proof__header { margin-bottom: 60px; }
+    .proof__grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .proof__img-wrap {
+      border-radius: 6px; overflow: hidden; position: relative;
+      border: 1px solid var(--border); transition: border-color .3s, transform .3s;
+    }
+    .proof__img-wrap:first-child { grid-column: span 2; }
+    .proof__img-wrap:hover { border-color: var(--orange); transform: translateY(-3px); }
+    .proof__img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform .5s ease, filter .3s;
+      filter: brightness(.9) saturate(1.1);
+    }
+    .proof__img-wrap:hover img { transform: scale(1.03); filter: brightness(1) saturate(1.2); }
+    .proof__overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(8,8,8,.6), transparent 50%);
+    }
+    .proof__numbers {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+      border-radius: 6px; overflow: hidden; margin-top: 60px;
+    }
+    .proof__num {
+      background: var(--bg2); padding: 36px 28px; text-align: center;
+      transition: background .3s;
+    }
+    .proof__num:hover { background: var(--bg3); }
+    .proof__num-val {
+      font-family: var(--font-head); font-weight: 700;
+      font-size: clamp(1.8rem, 3vw, 2.6rem); color: var(--orange);
+    }
+    .proof__num-label { font-size: .78rem; color: var(--gray); margin-top: 6px; letter-spacing: .05em; }
+
+    /* ── CTA SECTION ── */
+    #cta {
+      position: relative; padding: 160px 48px;
+      text-align: center; overflow: hidden;
+    }
+    .cta__bg-video {
+      position: absolute; inset: 0; z-index: 0;
+    }
+    .cta__bg-video video {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(.25) saturate(1.2) blur(2px);
+    }
+    .cta__overlay {
+      position: absolute; inset: 0; z-index: 1;
+      background: radial-gradient(ellipse at center, rgba(255,87,34,.12), rgba(8,8,8,.95) 70%);
+    }
+    .cta__content { position: relative; z-index: 2; max-width: 800px; margin: 0 auto; }
+    .cta__title {
+      font-family: var(--font-head); font-weight: 700;
+      font-size: clamp(2.4rem, 6vw, 5rem); line-height: 1.0; letter-spacing: -.03em;
+      margin-bottom: 24px;
+    }
+    .cta__title em { font-style: normal; color: var(--orange); }
+    .cta__sub { font-size: 1.1rem; color: var(--gray-light); line-height: 1.6; margin-bottom: 48px; }
+    .cta__actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .cta__glow-ring {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 600px; height: 600px; border-radius: 50%;
+      border: 1px solid rgba(255,87,34,.12);
+      animation: ringPulse 3s ease-in-out infinite;
+      pointer-events: none; z-index: 1;
+    }
+    .cta__glow-ring:nth-child(2) { width: 900px; height: 900px; animation-delay: 1s; opacity: .5; }
+    @keyframes ringPulse {
+      0%,100% { transform: translate(-50%,-50%) scale(1); opacity: .6; }
+      50% { transform: translate(-50%,-50%) scale(1.05); opacity: .15; }
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border); padding: 60px 48px 40px;
+      background: var(--bg);
+    }
+    .footer__inner {
+      max-width: 1200px; margin: 0 auto;
+      display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 60px;
+    }
+    .footer__brand .nav__logo { font-size: 1.3rem; margin-bottom: 16px; }
+    .footer__brand p { font-size: .85rem; color: var(--gray); line-height: 1.65; max-width: 300px; }
+    .footer__col-title {
+      font-family: var(--font-head); font-weight: 600; font-size: .8rem;
+      letter-spacing: .15em; text-transform: uppercase; color: var(--gray);
+      margin-bottom: 16px;
+    }
+    .footer__links { display: flex; flex-direction: column; gap: 10px; }
+    .footer__links a { font-size: .88rem; color: var(--gray); transition: color .2s; }
+    .footer__links a:hover { color: var(--orange); }
+    .footer__bottom {
+      max-width: 1200px; margin: 48px auto 0;
+      padding-top: 24px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .footer__bottom p { font-size: .78rem; color: var(--gray); }
+    .footer__bottom span { color: var(--orange); }
+
+    /* ── SCROLL REVEAL BASE ── */
+    .reveal { opacity: 0; transform: translateY(40px); }
+    .reveal.active { opacity: 1; transform: translateY(0); transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1); }
+    .reveal-left { opacity: 0; transform: translateX(-50px); }
+    .reveal-left.active { opacity: 1; transform: translateX(0); transition: opacity .9s ease, transform .9s cubic-bezier(.16,1,.3,1); }
+    .reveal-right { opacity: 0; transform: translateX(50px); }
+    .reveal-right.active { opacity: 1; transform: translateX(0); transition: opacity .9s ease, transform .9s cubic-bezier(.16,1,.3,1); }
+
+    /* ── SPLIT TEXT LINES ── */
+    .split-line { overflow: hidden; display: block; }
+    .split-line-inner { display: block; transform: translateY(110%); transition: transform .8s cubic-bezier(.16,1,.3,1); }
+    .split-line-inner.visible { transform: translateY(0); }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px; z-index: 9999;
+      background: var(--orange); transform-origin: left; transform: scaleX(0);
+    }
+
+    /* ── MOBILE NAV ── */
+    .nav__mobile {
+      position: fixed; inset: 0; z-index: 99; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px;
+      transform: translateY(-100%); transition: transform .5s cubic-bezier(.16,1,.3,1);
+    }
+    .nav__mobile.open { transform: translateY(0); }
+    .nav__mobile a { font-family: var(--font-head); font-weight: 700; font-size: 2rem; color: var(--white); }
+    .nav__mobile a:hover { color: var(--orange); }
+
+    /* ── COMMENT CARDS ── */
+    .comment-card {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+      padding: 24px; display: flex; gap: 16px; align-items: flex-start;
+      transition: border-color .3s, transform .3s, box-shadow .3s;
+    }
+    .comment-card:hover { border-color: var(--orange); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(255,87,34,.1); }
+    .comment-avatar {
+      width: 44px; height: 44px; border-radius: 50%; background: rgba(255,87,34,.1);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; flex-shrink: 0;
+    }
+    .comment-name { font-family: var(--font-head); font-weight: 600; font-size: .85rem; color: var(--orange); margin-bottom: 6px; }
+    .comment-text { font-size: .9rem; color: var(--gray-light); line-height: 1.6; }
+    .comment-likes { font-size: .75rem; color: var(--gray); margin-top: 10px; }
+
+    /* ── TESTIMONIAL MARQUEE (double row) ── */
+    .tmarquee-wrap {
+      overflow: hidden; position: relative; padding: 16px 0; display: flex; flex-direction: column; gap: 16px;
+    }
+    .tmarquee-wrap::before, .tmarquee-wrap::after {
+      content: ''; position: absolute; top: 0; bottom: 0; width: 120px; z-index: 2; pointer-events: none;
+    }
+    .tmarquee-wrap::before { left: 0; background: linear-gradient(to right, var(--bg2), transparent); }
+    .tmarquee-wrap::after  { right: 0; background: linear-gradient(to left, var(--bg2), transparent); }
+    .tmarquee-row { display: flex; gap: 16px; width: max-content; }
+    .tmarquee-row--fwd  { animation: tmarq-fwd 28s linear infinite; }
+    .tmarquee-row--rev  { animation: tmarq-rev 28s linear infinite; }
+    .tmarquee-row:hover { animation-play-state: paused; }
+    @keyframes tmarq-fwd { from { transform: translateX(0); }   to { transform: translateX(-50%); } }
+    @keyframes tmarq-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+    .tmarquee-card {
+      flex: 0 0 280px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 20px; cursor: default; transition: border-color .3s, transform .3s;
+    }
+    .tmarquee-card:hover { border-color: var(--orange); transform: translateY(-3px); }
+    .tmarquee-card__header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .tmarquee-card__avatar {
+      width: 36px; height: 36px; border-radius: 50%; background: rgba(255,87,34,.12);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+    .tmarquee-card__name { font-family: var(--font-head); font-weight: 600; font-size: .82rem; color: var(--white); }
+    .tmarquee-card__handle { font-size: .72rem; color: var(--gray); }
+    .tmarquee-card__body { font-size: .84rem; color: var(--gray-light); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* ── FOR / NOT FOR ── */
+    .fornotfor {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+      background: var(--border); border-radius: 8px; overflow: hidden;
+    }
+    .fornotfor__col { background: var(--bg2); padding: 48px 40px; }
+    .fornotfor__col--no { background: var(--bg3); }
+    .fornotfor__title {
+      font-family: var(--font-head); font-weight: 700; font-size: 1.5rem;
+      margin-bottom: 28px; display: flex; align-items: center; gap: 10px;
+    }
+    .fornotfor__title .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); flex-shrink: 0; }
+    .fornotfor__title .dot--no { background: #555; }
+    .fornotfor__list { display: flex; flex-direction: column; gap: 14px; }
+    .fornotfor__item {
+      display: flex; gap: 12px; align-items: flex-start;
+      font-size: .92rem; color: var(--gray-light); line-height: 1.55;
+    }
+    .fornotfor__item .check { color: var(--orange); font-weight: 700; flex-shrink: 0; }
+    .fornotfor__item .cross { color: #555; font-weight: 700; flex-shrink: 0; }
+
+    /* ── CREATOR SECTION ── */
+    .creator__inner {
+      display: grid; grid-template-columns: auto 1fr; gap: 60px;
+      align-items: center; max-width: 900px; margin: 0 auto;
+    }
+    .creator__photo {
+      width: 220px; height: 220px; border-radius: 50%; overflow: hidden;
+      border: 3px solid var(--orange); box-shadow: 0 0 40px rgba(255,87,34,.25);
+      flex-shrink: 0;
+    }
+    .creator__photo img { width: 100%; height: 100%; object-fit: cover; }
+    .creator__name {
+      font-family: var(--font-head); font-weight: 700;
+      font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.1; margin-bottom: 12px;
+    }
+    .creator__name em { font-style: normal; color: var(--orange); }
+    .creator__bio { font-size: 1rem; color: var(--gray-light); line-height: 1.7; max-width: 580px; }
+
+    /* ── FAQ ── */
+    .faq__list { max-width: 800px; margin: 0 auto; }
+    .faq__item {
+      border-bottom: 1px solid var(--border); overflow: hidden;
+    }
+    .faq__q {
+      width: 100%; text-align: left; padding: 22px 0;
+      font-family: var(--font-head); font-weight: 600; font-size: 1rem;
+      color: var(--white); display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      cursor: none; transition: color .2s;
+    }
+    .faq__q:hover { color: var(--orange); }
+    .faq__icon {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: .9rem; color: var(--orange); flex-shrink: 0;
+      transition: transform .3s, background .3s;
+    }
+    .faq__item.open .faq__icon { transform: rotate(45deg); background: var(--orange); color: #000; }
+    .faq__a {
+      max-height: 0; overflow: hidden;
+      font-size: .92rem; color: var(--gray-light); line-height: 1.65;
+      transition: max-height .4s cubic-bezier(.16,1,.3,1), padding .3s;
+    }
+    .faq__item.open .faq__a { max-height: 300px; padding-bottom: 20px; }
+
+    /* ── RESPONSIVE ADDITIONS ── */
+    @media (max-width: 768px) {
+      .fornotfor { grid-template-columns: 1fr; }
+      .fornotfor__col { padding: 32px 24px; }
+      .creator__inner { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .creator__photo { width: 160px; height: 160px; }
+      .creator__bio { text-align: left; }
+      #comments { padding: 80px 24px; }
+      #comments [style*="grid-column:span 2"] { grid-column: span 1 !important; }
+    }
+
+    @media (max-width: 1024px) {
+      .about__inner { grid-template-columns: 1fr; gap: 48px; }
+      .about__visual { height: 320px; }
+      .offer__cards { grid-template-columns: 1fr; }
+      .footer__inner { grid-template-columns: 1fr 1fr; }
+      .proof__numbers { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      nav { padding: 16px 24px; }
+      nav.scrolled { padding: 12px 24px; }
+      .nav__links, .nav__cta { display: none; }
+      .nav__hamburger { display: flex; }
+      .hero__content { padding: 0 24px 80px; }
+      .hero__scroll { right: 24px; }
+      #offer, #proof { padding: 80px 24px; }
+      #about { padding: 80px 0; }
+      .about__inner { padding: 0 24px; }
+      #cta { padding: 100px 24px; }
+      footer { padding: 48px 24px 32px; }
+      .footer__inner { grid-template-columns: 1fr; gap: 32px; }
+      .proof__grid { grid-template-columns: 1fr; }
+      .proof__img-wrap:first-child { grid-column: span 1; }
+      .proof__numbers { grid-template-columns: repeat(2, 1fr); }
+      .gallery__header { padding: 0 24px; }
+      .gallery__track { padding: 0 24px; }
+      .cta__glow-ring { width: 300px; height: 300px; }
+    }
+    @media (max-width: 480px) {
+      .hero__title { font-size: 2.4rem; }
+      .about__stats { grid-template-columns: 1fr; }
+      .proof__numbers { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor">
+  <div class="cursor__dot" id="cursorDot"></div>
+  <div class="cursor__ring" id="cursorRing"></div>
+</div>
+
+<!-- Mobile Nav -->
+<div class="nav__mobile" id="mobileNav">
+  <a href="#about" onclick="closeMobileNav()">O Raposo</a>
+  <a href="#offer" onclick="closeMobileNav()">O que você recebe</a>
+  <a href="#gallery" onclick="closeMobileNav()">Vídeos</a>
+  <a href="#cta" onclick="closeMobileNav()" style="color:var(--orange)">Quero entrar →</a>
+  <div style="display:flex;gap:24px;margin-top:16px">
+    <a href="https://www.instagram.com/raposocurioso_ofc/reels/?hl=en" target="_blank" rel="noopener" style="color:var(--gray);font-size:.9rem;transition:color .2s" onmouseenter="this.style.color='var(--orange)'" onmouseleave="this.style.color='var(--gray)'">📸 Insta</a>
+    <a href="https://www.youtube.com/@raposocurioso_ofc" target="_blank" rel="noopener" style="color:var(--gray);font-size:.9rem;transition:color .2s" onmouseenter="this.style.color='var(--orange)'" onmouseleave="this.style.color='var(--gray)'">▶️ YouTube</a>
+    <a href="https://www.tiktok.com/@raposocurioso_ofc" target="_blank" rel="noopener" style="color:var(--gray);font-size:.9rem;transition:color .2s" onmouseenter="this.style.color='var(--orange)'" onmouseleave="this.style.color='var(--gray)'">🎵 TikTok</a>
+  </div>
+</div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader__fox">🦊</div>
+  <div class="loader__bar"><div class="loader__bar-inner" id="loaderBar"></div></div>
+  <p class="loader__text">Preparando o conteúdo</p>
+</div>
+
+<!-- Navigation -->
+<nav id="mainNav">
+  <div class="nav__logo">🦊 <span>Raposo</span> Curioso</div>
+  <ul class="nav__links">
+    <li><a href="#about">O Raposo</a></li>
+    <li><a href="#offer">O que você recebe</a></li>
+    <li><a href="#gallery">Vídeos</a></li>
+    <li><a href="#proof">Resultados</a></li>
+  </ul>
+  <a href="#cta" class="nav__cta">Quero entrar →</a>
+  <button class="nav__hamburger" id="hamburger" onclick="toggleMobileNav()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero__video-wrap">
+    <video autoplay muted loop playsinline preload="auto"
+      src="./VIDEOS RAPOSO/raposo_como_funciona_f1.mp4"></video>
+  </div>
+  <div class="hero__overlay"></div>
+  <div class="hero__content">
+    <div class="hero__tag">O método do Raposo Curioso</div>
+    <h1 class="hero__title">
+      <span class="split-line"><span class="split-line-inner">Crie vídeos que</span></span>
+      <span class="split-line"><span class="split-line-inner"><em>param o feed.</em></span></span>
+      <span class="split-line"><span class="split-line-inner">Todo dia.</span></span>
+    </h1>
+    <p class="hero__sub">Skill personalizada, modelos 3D gratuitos e o sistema completo para produzir conteúdo viral — do mesmo jeito que o Raposo faz.</p>
+    <div class="hero__actions">
+      <a href="#cta" class="btn-primary">Quero o método completo →</a>
+      <a href="#gallery" class="btn-ghost">Ver os vídeos</a>
+    </div>
+  </div>
+  <div class="hero__scroll">
+    <div class="hero__scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track" id="marqueeTrack">
+    <span class="marquee-item">Roteiro com IA <span>✦</span></span>
+    <span class="marquee-item">Modelos 3D grátis <span>✦</span></span>
+    <span class="marquee-item">Render local <span>✦</span></span>
+    <span class="marquee-item">Narração ElevenLabs <span>✦</span></span>
+    <span class="marquee-item">Corte vertical 9:16 <span>✦</span></span>
+    <span class="marquee-item">Sistema de skill <span>✦</span></span>
+    <span class="marquee-item">Roteiro com IA <span>✦</span></span>
+    <span class="marquee-item">Modelos 3D grátis <span>✦</span></span>
+    <span class="marquee-item">Render local <span>✦</span></span>
+    <span class="marquee-item">Narração ElevenLabs <span>✦</span></span>
+    <span class="marquee-item">Corte vertical 9:16 <span>✦</span></span>
+    <span class="marquee-item">Sistema de skill <span>✦</span></span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about__inner">
+    <div class="about__text reveal-left">
+      <div class="section-label">Quem é o Raposo</div>
+      <h2 class="section-title">O curiosão que transforma <em>engenharia</em> em views.</h2>
+      <p class="section-sub" style="margin-top:20px">
+        O Raposo Curioso é o canal que desmonta o mundo pra você entender como tudo funciona: motores, turbos, freios, física de corrida. Com 3D, código e uma boa dose de curiosidade, cada vídeo vira uma aula que ninguém consegue parar de assistir. Agora, o método tá aberto.
+      </p>
+      <div class="about__stats">
+        <div class="stat-card">
+          <div class="stat-card__num" data-count="27">0</div>
+          <div class="stat-card__label">Vídeos 3D no canal</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__num" data-count="100" data-suffix="%">0</div>
+          <div class="stat-card__label">Produzido em código</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__num" data-count="9" data-suffix=":16">0</div>
+          <div class="stat-card__label">Formato vertical nativo</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__num" data-count="3" data-suffix="D">0</div>
+          <div class="stat-card__label">Explicadores imersivos</div>
+        </div>
+      </div>
+    </div>
+    <div class="about__visual reveal-right">
+      <video autoplay muted loop playsinline preload="auto"
+        src="./VIDEOS RAPOSO/raposo_motor_de_moto.mp4"></video>
+      <div class="about__visual-glow"></div>
+      <div class="about__visual-badge">
+        <strong>24+</strong>
+        <span>modelos 3D animados</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OFFER -->
+<section id="offer">
+  <div class="offer__header reveal">
+    <div class="section-label">O que você recebe</div>
+    <h2 class="section-title" style="margin-bottom:16px">Tudo que você precisa para <em>criar</em>.</h2>
+    <p class="section-sub" style="margin:0 auto">Skill de IA, curso completo e suporte — do zero ao vídeo viral, sem enrolação.</p>
+  </div>
+  <div class="offer__cards">
+    <!-- Card 1 — Skill -->
+    <div class="offer__card reveal" style="transition-delay:.1s">
+      <span class="offer__icon">🤖</span>
+      <div class="offer__card-title">Skill Personalizada</div>
+      <p class="offer__card-desc">Um assistente de IA treinado no estilo do Raposo Curioso, pronto para gerar roteiros, estruturar cenas e criar falas que engajam — integrado direto ao Claude Code.</p>
+      <ul class="offer__card-list">
+        <li>Roteiro completo em minutos</li>
+        <li>Estrutura de cena pronta</li>
+        <li>Tom de voz do canal</li>
+        <li>Integrado ao Claude Code</li>
+      </ul>
+      <div class="offer__price-wrap">
+        <div class="offer__price-old">R$ 47</div>
+        <div class="offer__price">R$ 19,90 <em>/ acesso vitalício</em></div>
+      </div>
+      <a href="#cta" class="offer__btn offer__btn--ghost">Quero a skill →</a>
+    </div>
+    <!-- Card 2 — Kit featured -->
+    <div class="offer__card offer__card--featured reveal" style="transition-delay:.2s">
+      <span class="offer__icon">🎓</span>
+      <div class="offer__card-title">Kit Completo Viral</div>
+      <p class="offer__card-desc">Curso completo para replicar os vídeos do Raposo usando IA, do zero ao publicado — com suporte personalizado, skill inclusa e modelos 3D.</p>
+      <ul class="offer__card-list">
+        <li>Curso completo passo a passo</li>
+        <li>Skill personalizada inclusa</li>
+        <li>Modelos 3D prontos para usar</li>
+        <li>Suporte personalizado direto</li>
+        <li>Atualizações vitalícias</li>
+      </ul>
+      <div class="offer__price-wrap">
+        <div class="offer__price-old">R$ 197</div>
+        <div class="offer__price">R$ 49,90 <em>/ acesso vitalício</em></div>
+      </div>
+      <a href="#cta" class="offer__btn">Quero o kit completo →</a>
+    </div>
+    <!-- Card 3 — Modelos 3D (incluso no kit) -->
+    <div class="offer__card reveal" style="transition-delay:.3s">
+      <span class="offer__icon">🎲</span>
+      <div class="offer__card-title">Modelos 3D</div>
+      <p class="offer__card-desc">Biblioteca curada de modelos 3D prontos: motores, pistões, turbos, rodas e muito mais — otimizados para Three.js e prontos para render.</p>
+      <ul class="offer__card-list">
+        <li>Formato .glb / .gltf</li>
+        <li>Prontos para Three.js</li>
+        <li>Licença livre comercial</li>
+        <li>Atualizações mensais</li>
+      </ul>
+      <div class="offer__price-wrap">
+        <div class="offer__price" style="font-size:1.3rem">Incluso no <em>Kit Completo</em></div>
+      </div>
+      <a href="#cta" class="offer__btn offer__btn--ghost">Ver o kit completo →</a>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="gallery__header">
+    <div class="section-label">Os vídeos do canal</div>
+    <h2 class="section-title reveal">Você já viu <em>a qualidade</em>.<br>Agora aprende a replicar.</h2>
+  </div>
+  <div class="vmarquee-wrap">
+    <!-- ROW 1 — forward -->
+    <div class="vmarquee-row vmarquee-row--fwd">
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_turbo.jpg" src="./VIDEOS RAPOSO/raposo_turbo.mp4"></video><div class="vmarquee-item__label">Turbo — como funciona</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_drift.jpg" src="./VIDEOS RAPOSO/raposo_drift.mp4"></video><div class="vmarquee-item__label">Física do drift</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_h2r_compressor.jpg" src="./VIDEOS RAPOSO/raposo_h2r_compressor.mp4"></video><div class="vmarquee-item__label">H2R — Compressor</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_grau.jpg" src="./VIDEOS RAPOSO/raposo_grau.mp4"></video><div class="vmarquee-item__label">Física do grau</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_mt07.jpg" src="./VIDEOS RAPOSO/raposo_mt07.mp4"></video><div class="vmarquee-item__label">MT-07</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_lampada.jpg" src="./VIDEOS RAPOSO/raposo_lampada.mp4"></video><div class="vmarquee-item__label">Lâmpada — física</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_turbina.jpg" src="./VIDEOS RAPOSO/raposo_turbina.mp4"></video><div class="vmarquee-item__label">Turbina</div><div class="vmarquee-item__glow"></div></div>
+      <!-- duplicates for seamless loop -->
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_turbo.jpg" src="./VIDEOS RAPOSO/raposo_turbo.mp4"></video><div class="vmarquee-item__label">Turbo — como funciona</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_drift.jpg" src="./VIDEOS RAPOSO/raposo_drift.mp4"></video><div class="vmarquee-item__label">Física do drift</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_h2r_compressor.jpg" src="./VIDEOS RAPOSO/raposo_h2r_compressor.mp4"></video><div class="vmarquee-item__label">H2R — Compressor</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_grau.jpg" src="./VIDEOS RAPOSO/raposo_grau.mp4"></video><div class="vmarquee-item__label">Física do grau</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_mt07.jpg" src="./VIDEOS RAPOSO/raposo_mt07.mp4"></video><div class="vmarquee-item__label">MT-07</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_lampada.jpg" src="./VIDEOS RAPOSO/raposo_lampada.mp4"></video><div class="vmarquee-item__label">Lâmpada — física</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_turbina.jpg" src="./VIDEOS RAPOSO/raposo_turbina.mp4"></video><div class="vmarquee-item__label">Turbina</div><div class="vmarquee-item__glow"></div></div>
+    </div>
+    <!-- ROW 2 — reverse -->
+    <div class="vmarquee-row vmarquee-row--rev">
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_moto_v8.jpg" src="./VIDEOS RAPOSO/raposo_moto_v8.mp4"></video><div class="vmarquee-item__label">Moto V8</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_como_funciona_f1.jpg" src="./VIDEOS RAPOSO/raposo_como_funciona_f1.mp4"></video><div class="vmarquee-item__label">Como funciona a F1</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_coroa_pinhao.jpg" src="./VIDEOS RAPOSO/raposo_coroa_pinhao.mp4"></video><div class="vmarquee-item__label">Coroa e Pinhão</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_h2r_x_panigale.jpg" src="./VIDEOS RAPOSO/raposo_h2r_x_panigale.mp4"></video><div class="vmarquee-item__label">H2R × Panigale</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_miolo_escape.jpg" src="./VIDEOS RAPOSO/raposo_miolo_escape.mp4"></video><div class="vmarquee-item__label">Miolo do escape</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_rua_x_motogp.jpg" src="./VIDEOS RAPOSO/raposo_rua_x_motogp.mp4"></video><div class="vmarquee-item__label">Rua × MotoGP</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_xj6_turbo.jpg" src="./VIDEOS RAPOSO/raposo_xj6_turbo.mp4"></video><div class="vmarquee-item__label">XJ6 Turbo</div><div class="vmarquee-item__glow"></div></div>
+      <!-- duplicates -->
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_moto_v8.jpg" src="./VIDEOS RAPOSO/raposo_moto_v8.mp4"></video><div class="vmarquee-item__label">Moto V8</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_como_funciona_f1.jpg" src="./VIDEOS RAPOSO/raposo_como_funciona_f1.mp4"></video><div class="vmarquee-item__label">Como funciona a F1</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_coroa_pinhao.jpg" src="./VIDEOS RAPOSO/raposo_coroa_pinhao.mp4"></video><div class="vmarquee-item__label">Coroa e Pinhão</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_h2r_x_panigale.jpg" src="./VIDEOS RAPOSO/raposo_h2r_x_panigale.mp4"></video><div class="vmarquee-item__label">H2R × Panigale</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_miolo_escape.jpg" src="./VIDEOS RAPOSO/raposo_miolo_escape.mp4"></video><div class="vmarquee-item__label">Miolo do escape</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_rua_x_motogp.jpg" src="./VIDEOS RAPOSO/raposo_rua_x_motogp.mp4"></video><div class="vmarquee-item__label">Rua × MotoGP</div><div class="vmarquee-item__glow"></div></div>
+      <div class="vmarquee-item"><video autoplay muted loop playsinline poster="./THUMBS/raposo_xj6_turbo.jpg" src="./VIDEOS RAPOSO/raposo_xj6_turbo.mp4"></video><div class="vmarquee-item__label">XJ6 Turbo</div><div class="vmarquee-item__glow"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF -->
+<section id="proof">
+  <div class="proof__inner">
+    <div class="proof__header reveal">
+      <div class="section-label">Resultados reais</div>
+      <h2 class="section-title">Números que <em>comprovam</em><br>o método.</h2>
+    </div>
+    <div class="proof__grid">
+      <div class="proof__img-wrap reveal">
+        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.41.43.jpeg"
+          alt="Resultado do canal" loading="lazy">
+        <div class="proof__overlay"></div>
+      </div>
+      <div class="proof__img-wrap reveal" style="transition-delay:.15s">
+        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.41.47.jpeg"
+          alt="Resultado do canal" loading="lazy">
+        <div class="proof__overlay"></div>
+      </div>
+      <div class="proof__img-wrap reveal" style="transition-delay:.25s">
+        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.42.36.jpeg"
+          alt="Resultado do canal" loading="lazy">
+        <div class="proof__overlay"></div>
+      </div>
+      <div class="proof__img-wrap reveal" style="transition-delay:.35s">
+        <img src="PRINTS%20E%20INSITES/WhatsApp%20Image%202026-11-29%20at%2011.44.30.jpeg"
+          alt="Resultado do canal" loading="lazy">
+        <div class="proof__overlay"></div>
+      </div>
+    </div>
+    <div class="proof__numbers reveal">
+      <div class="proof__num">
+        <div class="proof__num-val" data-count="27">0</div>
+        <div class="proof__num-label">Vídeos publicados</div>
+      </div>
+      <div class="proof__num">
+        <div class="proof__num-val" data-count="100" data-suffix="k+">0</div>
+        <div class="proof__num-label">Views por vídeo (média)</div>
+      </div>
+      <div class="proof__num">
+        <div class="proof__num-val" data-count="40" data-suffix="+">0</div>
+        <div class="proof__num-label">Modelos 3D no kit</div>
+      </div>
+      <div class="proof__num">
+        <div class="proof__num-val" data-count="1" data-suffix=" skill">0</div>
+        <div class="proof__num-label">Pronta pra usar hoje</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMENTS -->
+<section id="comments" style="padding:120px 48px 60px;background:var(--bg2)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="reveal" style="margin-bottom:60px">
+      <div class="section-label">O que estão falando</div>
+      <h2 class="section-title">A galera <em>não para</em><br>de comentar.</h2>
+    </div>
+
+    <!-- Double marquee row of testimonials -->
+    <div class="tmarquee-wrap" style="margin-bottom:60px">
+      <!-- Row 1 — forward -->
+      <div class="tmarquee-row tmarquee-row--fwd">
+        <!-- set repeated twice for seamless loop -->
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏍️</div><div><div class="tmarquee-card__name">marcosalves231</div><div class="tmarquee-card__handle">@marcosalves231</div></div></div><p class="tmarquee-card__body">"Qual recomendação para titan 150 2008 ks? Pra ela correr mais"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🔥</div><div><div class="tmarquee-card__name">rr2796538</div><div class="tmarquee-card__handle">@rr2796538</div></div></div><p class="tmarquee-card__body">"Minha 160 extreme avelloz pião 16 e coroa 50: máximo chega 110 km"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">⚙️</div><div><div class="tmarquee-card__name">ecknorth</div><div class="tmarquee-card__handle">@ecknorth</div></div></div><p class="tmarquee-card__body">"Só não pode esquecer que se mexer em relação vai marcar errado no painel — em motores 160 a 190 o recomendado é um dente maior no pinhão pra velocidade final"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🎯</div><div><div class="tmarquee-card__name">solistick_</div><div class="tmarquee-card__handle">@solistick_</div></div></div><p class="tmarquee-card__body">"Coloca um peão 13 milímetro e a coroa de biz pra você ver a mágica 😄"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">💨</div><div><div class="tmarquee-card__name">lipe014sp</div><div class="tmarquee-card__handle">@lipe014sp</div></div></div><p class="tmarquee-card__body">"Só anda de 15x32 e boa a minha rodava assim, subia bem e andava bem de reta"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">⚡</div><div><div class="tmarquee-card__name">luketa_yt</div><div class="tmarquee-card__handle">@luketa_yt</div></div></div><p class="tmarquee-card__body">"Aí coloca uma centralzinha e um Comadin 😍😍"</p></div>
+        <!-- duplicate for seamless -->
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏍️</div><div><div class="tmarquee-card__name">marcosalves231</div><div class="tmarquee-card__handle">@marcosalves231</div></div></div><p class="tmarquee-card__body">"Qual recomendação para titan 150 2008 ks? Pra ela correr mais"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🔥</div><div><div class="tmarquee-card__name">rr2796538</div><div class="tmarquee-card__handle">@rr2796538</div></div></div><p class="tmarquee-card__body">"Minha 160 extreme avelloz pião 16 e coroa 50: máximo chega 110 km"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">⚙️</div><div><div class="tmarquee-card__name">ecknorth</div><div class="tmarquee-card__handle">@ecknorth</div></div></div><p class="tmarquee-card__body">"Só não pode esquecer que se mexer em relação vai marcar errado no painel"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🎯</div><div><div class="tmarquee-card__name">solistick_</div><div class="tmarquee-card__handle">@solistick_</div></div></div><p class="tmarquee-card__body">"Coloca um peão 13 milímetro e a coroa de biz pra você ver a mágica 😄"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">💨</div><div><div class="tmarquee-card__name">lipe014sp</div><div class="tmarquee-card__handle">@lipe014sp</div></div></div><p class="tmarquee-card__body">"Só anda de 15x32 e boa a minha rodava assim, subia bem e andava bem de reta"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">⚡</div><div><div class="tmarquee-card__name">luketa_yt</div><div class="tmarquee-card__handle">@luketa_yt</div></div></div><p class="tmarquee-card__body">"Aí coloca uma centralzinha e um Comadin 😍😍"</p></div>
+      </div>
+      <!-- Row 2 — reverse -->
+      <div class="tmarquee-row tmarquee-row--rev">
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🔧</div><div><div class="tmarquee-card__name">alexandre.migliorelli</div><div class="tmarquee-card__handle">@alexandre.migliorelli</div></div></div><p class="tmarquee-card__body">"Relaxa só coloca coroa 35 pião 14, o comando Nível 3 pistão 70 mm acho que anda 😄"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏍️</div><div><div class="tmarquee-card__name">naliton_mouraa</div><div class="tmarquee-card__handle">@naliton_mouraa</div></div></div><p class="tmarquee-card__body">"Coloquei na minha start 160 2025 mim arrependi. Coloquei original dela muito mais melhor."</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏎️</div><div><div class="tmarquee-card__name">wallyson_silva323</div><div class="tmarquee-card__handle">@wallyson_silva323</div></div></div><p class="tmarquee-card__body">"Fui trocar a relação sem querer coloquei o pião 16 — era uma luta pra chegar 120km. Voltei com o 15 e a moto ficou normal."</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏎️</div><div><div class="tmarquee-card__name">lucas_raridade_160</div><div class="tmarquee-card__handle">@lucas_raridade_160</div></div></div><p class="tmarquee-card__body">"E o assunto é relação, eu domino viu. Ja testei td q se possa imagina em relação de 150/160."</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🦊</div><div><div class="tmarquee-card__name">raposocurioso_ofc</div><div class="tmarquee-card__handle">@raposocurioso_ofc</div></div></div><p class="tmarquee-card__body">"Como o motor 150 carburado não tem potência sobrando, alongar demais a relação faz a 5ª marcha perder força. 🏍️🔥"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🔧</div><div><div class="tmarquee-card__name">mago.mn082</div><div class="tmarquee-card__handle">@mago.mn082</div></div></div><p class="tmarquee-card__body">"Coloca um kit 190+ comando relação 16/43 ou 15/38 😄😄"</p></div>
+        <!-- duplicate -->
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🔧</div><div><div class="tmarquee-card__name">alexandre.migliorelli</div><div class="tmarquee-card__handle">@alexandre.migliorelli</div></div></div><p class="tmarquee-card__body">"Relaxa só coloca coroa 35 pião 14, o comando Nível 3 pistão 70 mm acho que anda 😄"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏍️</div><div><div class="tmarquee-card__name">naliton_mouraa</div><div class="tmarquee-card__handle">@naliton_mouraa</div></div></div><p class="tmarquee-card__body">"Coloquei na minha start 160 2025 mim arrependi. Coloquei original dela muito mais melhor."</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏎️</div><div><div class="tmarquee-card__name">wallyson_silva323</div><div class="tmarquee-card__handle">@wallyson_silva323</div></div></div><p class="tmarquee-card__body">"Fui trocar a relação sem querer coloquei o pião 16 — era uma luta pra chegar 120km. Voltei com o 15 e a moto ficou normal."</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🏎️</div><div><div class="tmarquee-card__name">lucas_raridade_160</div><div class="tmarquee-card__handle">@lucas_raridade_160</div></div></div><p class="tmarquee-card__body">"E o assunto é relação, eu domino viu. Ja testei td q se possa imagina em relação de 150/160."</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🦊</div><div><div class="tmarquee-card__name">raposocurioso_ofc</div><div class="tmarquee-card__handle">@raposocurioso_ofc</div></div></div><p class="tmarquee-card__body">"Como o motor 150 carburado não tem potência sobrando, alongar demais a relação faz a 5ª marcha perder força. 🏍️🔥"</p></div>
+        <div class="tmarquee-card"><div class="tmarquee-card__header"><div class="tmarquee-card__avatar">🔧</div><div><div class="tmarquee-card__name">mago.mn082</div><div class="tmarquee-card__handle">@mago.mn082</div></div></div><p class="tmarquee-card__body">"Coloca um kit 190+ comando relação 16/43 ou 15/38 😄😄"</p></div>
+      </div>
+    </div>
+
+    <!-- Featured comments grid -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px">
+
+      <!-- Comentário real 1 — pergunta + resposta do Raposo -->
+      <div class="comment-card reveal" style="transition-delay:.05s;grid-column:span 2;max-width:100%">
+        <div class="comment-avatar">🏍️</div>
+        <div class="comment-body">
+          <div class="comment-name">@marcosalves231</div>
+          <p class="comment-text">"Qual recomendação para titan 150 2008 ks? Pra ela correr mais"</p>
+          <div class="comment-likes">👍 1</div>
+          <!-- Resposta do Raposo -->
+          <div style="margin-top:16px;padding:14px 16px;background:rgba(255,87,34,.06);border-left:2px solid var(--orange);border-radius:0 4px 4px 0">
+            <div style="font-family:var(--font-head);font-weight:600;font-size:.8rem;color:var(--orange);margin-bottom:6px">🦊 @raposocurioso_ofc respondeu:</div>
+            <p class="comment-text" style="font-size:.88rem">"Acho q a melhor escolha para ganhar velocidade final sem 'matar' o motor é a relação 16x41 (ou manter a coroa original de 43 dentes e colocar apenas um pinhão 17). Como o motor 150 carburado original não tem potência sobrando, alongar demais a relação faz a 5ª marcha perder força e a moto acaba andando menos contra o vento ou em subidas leves, segue nos aí pra mais dicas mano! 🏍️🔥"</p>
+          </div>
+          <div style="margin-top:10px;font-size:.75rem;color:var(--gray)">@marcosalves231: 🤜🤛 parabéns pela dica</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 2 -->
+      <div class="comment-card reveal" style="transition-delay:.08s">
+        <div class="comment-avatar">🔥</div>
+        <div class="comment-body">
+          <div class="comment-name">@rr2796538</div>
+          <p class="comment-text">"Minha 160 extreme avelloz pião e 16 e coroa 50: máximo chega 110 km"</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 3 — ecknorth + resposta Raposo -->
+      <div class="comment-card reveal" style="transition-delay:.12s">
+        <div class="comment-avatar">⚙️</div>
+        <div class="comment-body">
+          <div class="comment-name">@ecknorth</div>
+          <p class="comment-text">"Só não pode esquecer que se mexer em relação ou roda vai marcar errado no painel, e em motores originais 160 a 190 o recomendado é um dente maior no pinhão para velocidade final"</p>
+          <div class="comment-likes">👍 1</div>
+          <div style="margin-top:12px;padding:10px 14px;background:rgba(255,87,34,.06);border-left:2px solid var(--orange);border-radius:0 4px 4px 0">
+            <div style="font-family:var(--font-head);font-weight:600;font-size:.75rem;color:var(--orange);margin-bottom:4px">🦊 @raposocurioso_ofc:</div>
+            <p class="comment-text" style="font-size:.85rem">"boa mano! 🔥"</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comentário real 4 -->
+      <div class="comment-card reveal" style="transition-delay:.16s">
+        <div class="comment-avatar">🏎️</div>
+        <div class="comment-body">
+          <div class="comment-name">@wallyson_silva323</div>
+          <p class="comment-text">"tá doido outra vez fui trocar a relação da minha moto e coloquei o pião 16 sem querer a moto era uma luta p chegar a 120km e antes tava pegando 120km fácil e quando fui perceber era o pião errado voltei com o pião 15 e a moto ficou normal"</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 5 -->
+      <div class="comment-card reveal" style="transition-delay:.18s">
+        <div class="comment-avatar">⚡</div>
+        <div class="comment-body">
+          <div class="comment-name">@luketa_yt</div>
+          <p class="comment-text">"Aí coloca uma centralzinha e um Comadin 😍😍"</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 6 -->
+      <div class="comment-card reveal" style="transition-delay:.21s">
+        <div class="comment-avatar">🔧</div>
+        <div class="comment-body">
+          <div class="comment-name">@alexandre.migliorelli</div>
+          <p class="comment-text">"Relaxa só coloca coroa 35 pião 14, o comando Nível 3 pistão 70 mm acho que anda 😄"</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 7 -->
+      <div class="comment-card reveal" style="transition-delay:.24s">
+        <div class="comment-avatar">🏍️</div>
+        <div class="comment-body">
+          <div class="comment-name">@naliton_mouraa</div>
+          <p class="comment-text">"Coloquei na minha start 160 2025 mim arrependi. Coloquei original dela muito mais melhor."</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 8 -->
+      <div class="comment-card reveal" style="transition-delay:.27s">
+        <div class="comment-avatar">🎯</div>
+        <div class="comment-body">
+          <div class="comment-name">@solistick_</div>
+          <p class="comment-text">"Coloca um peão 13 milímetro e a coroa de biz pra você ver a mágica 😄"</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 9 -->
+      <div class="comment-card reveal" style="transition-delay:.3s">
+        <div class="comment-avatar">💨</div>
+        <div class="comment-body">
+          <div class="comment-name">@lipe014sp</div>
+          <p class="comment-text">"Só anda de 15x32 e boa a minha rodava assim, subia bem e andava bem de reta"</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+      <!-- Comentário real 10 -->
+      <div class="comment-card reveal" style="transition-delay:.33s">
+        <div class="comment-avatar">🏎️</div>
+        <div class="comment-body">
+          <div class="comment-name">@lucas_raridade_160</div>
+          <p class="comment-text">"E o assunto é relação, eu domino viu. Ja testei td q se possa imagina em relação de 150/160."</p>
+          <div class="comment-likes">👍 1</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOR / NOT FOR -->
+<section id="fornotfor" style="padding:120px 48px;background:var(--bg)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="reveal" style="text-align:center;margin-bottom:60px">
+      <div class="section-label" style="justify-content:center"><span style="width:32px;height:1px;background:var(--orange);display:block"></span>Seja honesto com você</div>
+      <h2 class="section-title">É para você se...<br><em style="font-size:.7em;color:var(--gray)">e não é pra você se...</em></h2>
+    </div>
+    <div class="fornotfor reveal">
+      <div class="fornotfor__col">
+        <div class="fornotfor__title"><span class="dot"></span>É para você</div>
+        <div class="fornotfor__list">
+          <div class="fornotfor__item"><span class="check">✓</span>Quer criar conteúdo educativo em 3D sem saber programar do zero</div>
+          <div class="fornotfor__item"><span class="check">✓</span>Tem curiosidade sobre tecnologia, motores, física ou engenharia</div>
+          <div class="fornotfor__item"><span class="check">✓</span>Quer um canal diferente de tudo que existe hoje no YouTube</div>
+          <div class="fornotfor__item"><span class="check">✓</span>Quer um sistema replicável com IA que acelera sua produção</div>
+          <div class="fornotfor__item"><span class="check">✓</span>Está disposto a aprender e dedicar algumas horas por semana</div>
+        </div>
+      </div>
+      <div class="fornotfor__col fornotfor__col--no">
+        <div class="fornotfor__title"><span class="dot dot--no"></span>Não é para você</div>
+        <div class="fornotfor__list">
+          <div class="fornotfor__item"><span class="cross">✗</span>Quer resultado sem nenhum esforço ou dedicação</div>
+          <div class="fornotfor__item"><span class="cross">✗</span>Não tem interesse em aprender nada novo</div>
+          <div class="fornotfor__item"><span class="cross">✗</span>Quer só copiar o estilo sem entender o método</div>
+          <div class="fornotfor__item"><span class="cross">✗</span>Espera ficar milionário da noite pro dia sem consistência</div>
+          <div class="fornotfor__item"><span class="cross">✗</span>Não gosta de tecnologia, ciência ou conteúdo educativo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CREATOR -->
+<section id="creator" style="padding:120px 48px;background:var(--bg2)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="creator__inner reveal">
+      <div class="creator__photo">
+        <img src="./foto_perfil_previa_redonda.png" alt="Raposo Curioso">
+      </div>
+      <div>
+        <div class="section-label">O criador do método</div>
+        <h2 class="creator__name">O <em>Raposo</em> Curioso,<br>criador do sistema.</h2>
+        <p class="creator__bio" style="margin-top:16px">
+          Comecei o canal com uma ideia simples: explicar coisas complexas de um jeito visual que ninguém consegue parar de assistir. Usando Three.js, IA e uma skill personalizada no Claude, criei mais de 27 vídeos 3D que geraram centenas de milhares de views — e agora estou abrindo o método completo pra quem quiser replicar.
+        </p>
+        <div style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap">
+          <a href="https://www.instagram.com/raposocurioso_ofc/reels/?hl=en" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);padding:10px 20px;border-radius:2px;font-size:.85rem;color:var(--gray-light);transition:border-color .2s,color .2s" onmouseenter="this.style.borderColor='var(--orange)';this.style.color='var(--white)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--gray-light)'">📸 Instagram</a>
+          <a href="https://www.youtube.com/@raposocurioso_ofc" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);padding:10px 20px;border-radius:2px;font-size:.85rem;color:var(--gray-light);transition:border-color .2s,color .2s" onmouseenter="this.style.borderColor='var(--orange)';this.style.color='var(--white)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--gray-light)'">▶️ YouTube</a>
+          <a href="https://www.tiktok.com/@raposocurioso_ofc" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);padding:10px 20px;border-radius:2px;font-size:.85rem;color:var(--gray-light);transition:border-color .2s,color .2s" onmouseenter="this.style.borderColor='var(--orange)';this.style.color='var(--white)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--gray-light)'">🎵 TikTok</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" style="padding:120px 48px;background:var(--bg)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="reveal" style="text-align:center;margin-bottom:60px">
+      <div class="section-label" style="justify-content:center"><span style="width:32px;height:1px;background:var(--orange);display:block"></span>Dúvidas</div>
+      <h2 class="section-title">Perguntas <em>frequentes</em>.</h2>
+    </div>
+    <div class="faq__list reveal">
+      <div class="faq__item">
+        <button class="faq__q" onclick="toggleFaq(this)">Preciso saber programar?<span class="faq__icon">+</span></button>
+        <div class="faq__a">Não. A skill já faz o trabalho técnico por você. Você diz o que quer, ela gera o código Three.js do vídeo. Você só precisa saber usar o Claude Code — e a gente te ensina isso também.</div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" onclick="toggleFaq(this)">Preciso de um PC gamer?<span class="faq__icon">+</span></button>
+        <div class="faq__a">Um PC mediano já dá conta. O render é feito localmente no navegador com Three.js, então qualquer computador com 8GB de RAM já funciona bem. Notebooks também funcionam.</div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" onclick="toggleFaq(this)">Quanto tempo leva pra fazer um vídeo?<span class="faq__icon">+</span></button>
+        <div class="faq__a">Com o método completo, do roteiro ao vídeo publicado leva entre 2 e 4 horas. Nos primeiros vídeos pode demorar um pouco mais — mas depois de pegar o ritmo, fica bem mais rápido.</div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" onclick="toggleFaq(this)">Funciona pra qualquer nicho?<span class="faq__icon">+</span></button>
+        <div class="faq__a">O sistema foi criado para conteúdo explicativo e educacional — ciência, tecnologia, engenharia, mecânica, física. Se o seu nicho tem algo pra explicar, dá pra usar o método.</div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" onclick="toggleFaq(this)">Tem suporte?<span class="faq__icon">+</span></button>
+        <div class="faq__a">Sim. Você entra na comunidade exclusiva onde o Raposo e os alunos trocam dicas, revisam vídeos e evoluem juntos. E tem suporte direto por mensagem.</div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" onclick="toggleFaq(this)">Tem garantia?<span class="faq__icon">+</span></button>
+        <div class="faq__a">7 dias de garantia incondicional. Se você não ficar satisfeito por qualquer motivo, é só pedir o reembolso — sem perguntas, sem burocracia.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta__bg-video">
+    <video autoplay muted loop playsinline src="./VIDEOS RAPOSO/raposo_h2r_x_panigale.mp4"></video>
+  </div>
+  <div class="cta__overlay"></div>
+  <div class="cta__glow-ring"></div>
+  <div class="cta__glow-ring"></div>
+  <div class="cta__content reveal">
+    <div class="section-label" style="justify-content:center;margin-bottom:20px">
+      <span style="width:32px;height:1px;background:var(--orange);display:block"></span>
+      Oferta especial de lançamento
+    </div>
+    <h2 class="cta__title">Pronto pra criar <em>conteúdo</em> que para o feed?</h2>
+    <p class="cta__sub">O método completo — skill, modelos 3D e sistema de produção — pelo menor preço que vai existir. Garantia de 7 dias ou seu dinheiro de volta.</p>
+    <div class="cta__actions">
+      <a href="#" class="btn-primary" style="font-size:1rem;padding:18px 44px">🚀 Quero o kit completo — R$ 49,90</a>
+      <a href="#" class="btn-ghost" style="font-size:.9rem">Só a skill — R$ 19,90</a>
+    </div>
+    <p style="margin-top:24px;font-size:.8rem;color:var(--gray)">🔒 Pagamento seguro · 7 dias de garantia · Acesso vitalício</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer__inner">
+    <div class="footer__brand">
+      <div class="nav__logo" style="margin-bottom:16px">🦊 <span style="color:var(--orange)">Raposo</span> Curioso</div>
+      <p>Criando conteúdo 3D educacional sobre motores, motos e física — do jeito que ninguém para de assistir. Agora com um sistema aberto pra você replicar.</p>
+    </div>
+    <div>
+      <div class="footer__col-title">Links</div>
+      <div class="footer__links">
+        <a href="#about">O Raposo</a>
+        <a href="#offer">O que você recebe</a>
+        <a href="#gallery">Vídeos</a>
+        <a href="#proof">Resultados</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer__col-title">Contato</div>
+      <div class="footer__links">
+        <a href="https://www.instagram.com/raposocurioso_ofc/reels/?hl=en" target="_blank" rel="noopener">📸 Instagram</a>
+        <a href="https://www.youtube.com/@raposocurioso_ofc" target="_blank" rel="noopener">▶️ YouTube</a>
+        <a href="https://www.tiktok.com/@raposocurioso_ofc" target="_blank" rel="noopener">🎵 TikTok</a>
+        <a href="mailto:contato@raposocurioso.com">✉️ Suporte</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer__bottom">
+    <p>© 2026 Raposo Curioso Viral. Todos os direitos reservados.</p>
+    <p>Feito com <span style="color:var(--orange)">♥</span> e muito 3D.</p>
+  </div>
+</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ── LOADER ── */
+(function(){
+  const bar = document.getElementById('loaderBar');
+  const loader = document.getElementById('loader');
+  let p = 0;
+  const iv = setInterval(() => {
+    p = Math.min(100, p + Math.random() * 18);
+    bar.style.width = p + '%';
+    if (p >= 100) {
+      clearInterval(iv);
+      setTimeout(() => {
+        loader.classList.add('hidden');
+        document.querySelectorAll('.split-line-inner').forEach((el, i) => {
+          setTimeout(() => el.classList.add('visible'), i * 140);
+        });
+        setTimeout(() => {
+          const em = document.querySelector('.hero__title em');
+          if (em) em.classList.add('active');
+        }, 600);
+      }, 400);
+    }
+  }, 100);
+})();
+
+/* ── SMOOTH SCROLL (Lenis) ── */
+let lenis = null;
+if (typeof Lenis !== 'undefined') {
+  lenis = new Lenis({ lerp: 0.08, smoothWheel: true });
+  function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+  lenis.on('scroll', ScrollTrigger.update);
+}
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const id = a.getAttribute('href');
+    if (id.length > 1 && document.querySelector(id)) {
+      e.preventDefault();
+      if (lenis) lenis.scrollTo(id, { offset: -60, duration: 1.4 });
+      else document.querySelector(id).scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+});
+
+/* ── NAV SCROLL ── */
+const mainNav = document.getElementById('mainNav');
+window.addEventListener('scroll', () => {
+  mainNav.classList.toggle('scrolled', window.scrollY > 40);
+}, { passive: true });
+function toggleMobileNav() {
+  document.getElementById('mobileNav').classList.toggle('open');
+}
+function closeMobileNav() {
+  document.getElementById('mobileNav').classList.remove('open');
+}
+
+/* ── PROGRESS BAR ── */
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = h.scrollTop / (h.scrollHeight - h.clientHeight) || 0;
+  document.getElementById('progressBar').style.transform = 'scaleX(' + pct + ')';
+}, { passive: true });
+
+/* ── CUSTOM CURSOR ── */
+(function(){
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  (function loop(){
+    rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+    dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(loop);
+  })();
+  document.querySelectorAll('a, button, .gallery__item, .offer__card, .stat-card').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.style.width = '64px'; ring.style.height = '64px';
+      dot.style.background = 'var(--orange)';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '36px'; ring.style.height = '36px';
+      dot.style.background = 'var(--white)';
+    });
+  });
+})();
+
+/* ── SCROLL REVEALS ── */
+const ioOpts = { threshold: 0.12, rootMargin: '0px 0px -40px 0px' };
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add('active'); io.unobserve(en.target); }
+  });
+}, ioOpts);
+document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => io.observe(el));
+
+/* ── COUNT-UP NUMBERS ── */
+function countUp(el) {
+  const target = parseInt(el.dataset.count, 10);
+  const suffix = el.dataset.suffix || '';
+  const dur = 1600;
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(ease * target) + suffix;
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+const ioCount = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) { countUp(en.target); ioCount.unobserve(en.target); }
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('[data-count]').forEach(el => ioCount.observe(el));
+
+/* ── GSAP SCROLLTRIGGER: HERO PARALLAX ── */
+gsap.to('.hero__video-wrap', {
+  yPercent: 25, scale: 1.08, ease: 'none',
+  scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+});
+gsap.to('.hero__content', {
+  yPercent: -12, opacity: 0.25, ease: 'none',
+  scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+});
+
+/* ── GSAP: ABOUT PARALLAX ── */
+gsap.to('.about__visual', {
+  yPercent: -8, ease: 'none',
+  scrollTrigger: { trigger: '#about', start: 'top bottom', end: 'bottom top', scrub: true }
+});
+
+/* ── GSAP: CTA SLOW ZOOM ── */
+gsap.to('.cta__bg-video video', {
+  scale: 1.15, ease: 'none',
+  scrollTrigger: { trigger: '#cta', start: 'top bottom', end: 'bottom top', scrub: true }
+});
+
+/* ── MARQUEE SPEED ON SCROLL ── */
+ScrollTrigger.create({
+  start: 0, end: 'max',
+  onUpdate: self => {
+    const v = Math.abs(self.getVelocity()) / 3000;
+    const t = document.getElementById('marqueeTrack');
+    const boost = Math.min(2, 1 + v);
+    t.style.animationDuration = (20 / boost) + 's';
+  }
+});
+
+/* ── FORCE PLAY MARQUEE VIDEOS ── */
+(function() {
+  const items = document.querySelectorAll('.vmarquee-item video');
+
+  items.forEach(v => {
+    v.muted = true;
+    v.loop = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('preload', 'auto');
+
+    // Captura primeiro frame como poster via canvas
+    v.addEventListener('loadeddata', function() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth || 380;
+        c.height = v.videoHeight || 240;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(v, 0, 0, c.width, c.height);
+        v.setAttribute('poster', c.toDataURL('image/jpeg', 0.8));
+      } catch(e) {}
+      const p = v.play();
+      if (p) p.catch(() => {});
+    }, { once: true });
+
+    // Tenta play direto também
+    const p = v.play();
+    if (p) p.catch(() => {});
+  });
+
+  // Retry após user gesture
+  document.addEventListener('click', function onFirstClick() {
+    items.forEach(v => {
+      if (v.paused) { v.muted = true; v.play().catch(()=>{}); }
+    });
+    document.removeEventListener('click', onFirstClick);
+  }, { once: true });
+
+  // IntersectionObserver: play só quando visível
+  const ioVid = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const vid = en.target.querySelector('video');
+      if (!vid) return;
+      if (en.isIntersecting) {
+        vid.muted = true;
+        const p = vid.play();
+        if (p) p.catch(() => {});
+      } else {
+        vid.pause();
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '300px 0px' });
+
+  document.querySelectorAll('.vmarquee-item').forEach(el => ioVid.observe(el));
+})();
+function toggleFaq(btn) {
+  const item = btn.closest('.faq__item');
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq__item').forEach(i => i.classList.remove('open'));
+  if (!wasOpen) item.classList.add('open');
+}
+
+/* ── RAPOSO 3D CHARACTER PARALLAX ── */
+const fox3d = document.getElementById('fox3dChar');
+if (fox3d) {
+  window.addEventListener('mousemove', e => {
+    const rx = (e.clientX / window.innerWidth - 0.5) * 10;
+    const ry = (e.clientY / window.innerHeight - 0.5) * -8;
+    fox3d.style.transform = 'rotateY(' + rx + 'deg) rotateX(' + ry + 'deg)';
+  }, { passive: true });
+}
+</script>
+</body>
+</html>
